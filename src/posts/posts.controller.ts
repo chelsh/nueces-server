@@ -48,7 +48,10 @@ export class PostsController {
 
   // 내가 댓글 단 게시글 조회
   @Get('my/commented')
-  async getCommentedPosts(@CurrentUser() user: any, @Query() query: GetPostsDto) {
+  async getCommentedPosts(
+    @CurrentUser() user: any,
+    @Query() query: GetPostsDto,
+  ) {
     return this.postsService.getCommentedPosts(user.userId, query.lastId);
   }
 
