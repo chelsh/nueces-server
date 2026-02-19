@@ -6,6 +6,7 @@ import {
   Param,
   Query,
   UseGuards,
+  Delete,
 } from '@nestjs/common';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -88,5 +89,11 @@ export class PostsController {
     @CurrentUser() user: any,
   ) {
     return this.postsService.likeComment(+commentId, user.userId);
+  }
+
+  // 게시글 삭제 (soft delete)
+  @Delete(':id')
+  async deletePost(@Param('id') postId: number, @CurrentUser() user: any) {
+    return this.postsService.deletePost(+postId, user.userId);
   }
 }

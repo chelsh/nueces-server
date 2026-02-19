@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -168,6 +169,25 @@ export class PostsService {
     return {
       message: 'Comment liked',
       isLiked: true,
+    };
+  }
+
+  // 게시글 삭제 (soft delete)
+  async deletePost(postId: number, userId: number) {
+    const post = await this.postsRepository.findById(postId);
+
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+
+    if (post.userId !== userId) {
+      throw new ForbiddenException('You can only delete your own posts');
+    }
+
+    await this.postsRepository.softDeletePost(postId);
+
+    return {
+      message: 'Post deleted successfully',
     };
   }
 }

@@ -246,4 +246,15 @@ export class PostsRepository {
       },
     });
   }
+
+  async softDeletePost(postId: number) {
+    return this.prisma.post.update({
+      where: {
+        id: postId,
+      },
+      data: {
+        deletedAt: new Date(),
+      },
+    });
+  }
 }
