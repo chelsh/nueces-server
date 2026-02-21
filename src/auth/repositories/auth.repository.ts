@@ -23,10 +23,63 @@ export class AuthRepository {
     });
   }
 
-  async updateUser(id: number, data: { username?: string }) {
+  async updateUser(id: number, data: { username?: string; email?: string; emailVerified?: boolean }) {
     return this.prisma.user.update({
       where: { id },
       data,
+    });
+  }
+
+  async findUserByEmail(email: string) {
+    return this.prisma.user.findUnique({
+      where: { email },
+    });
+  }
+
+  async createVerificationCode(email: string, code: string, expiresAt: Date, userId?: number) {
+    // Delete any existing codes for this email
+    await this.prisma.verificationCode.deleteMany({
+      where: { email },
+    });
+
+    return this.prisma.verificationCode.create({
+      data: {
+        email,
+        code,
+        expiresAt,
+        userId: userId || null,
+      },
+    });
+  }
+
+  async findVerificationCode(email: string, code: string) {
+    return this.prisma.verificationCode.findFirst({
+      where: {
+        email,
+        code,
+        expiresAt: {
+          gte: new Date(),
+        },
+      },
+    });
+  }
+
+  async findVerificationCodeByUserId(userId: number, email: string, code: string) {
+    return this.prisma.verificationCode.findFirst({
+      where: {
+        userId,
+        email,
+        code,
+        expiresAt: {
+          gte: new Date(),
+        },
+      },
+    });
+  }
+
+  async deleteVerificationCode(id: number) {
+    return this.prisma.verificationCode.delete({
+      where: { id },
     });
   }
 }

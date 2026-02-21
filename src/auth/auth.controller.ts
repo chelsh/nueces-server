@@ -29,4 +29,32 @@ export class AuthController {
   async updateMe(@CurrentUser() user: any, @Body() body: { username: string }) {
     return this.authService.updateUsername(user.userId, body.username);
   }
+
+  @Post('send-verification-code')
+  @UseGuards(JwtAuthGuard)
+  async sendVerificationCode(
+    @CurrentUser() user: any,
+    @Body() body: { email: string },
+  ) {
+    return this.authService.sendVerificationCode(user.userId, body.email);
+  }
+
+  @Post('verify-email')
+  @UseGuards(JwtAuthGuard)
+  async verifyEmail(
+    @CurrentUser() user: any,
+    @Body() body: { email: string; code: string },
+  ) {
+    return this.authService.verifyEmail(user.userId, body.email, body.code);
+  }
+
+  @Post('send-email-code')
+  async sendEmailCode(@Body() body: { email: string }) {
+    return this.authService.sendEmailCode(body.email);
+  }
+
+  @Post('verify-and-login')
+  async verifyAndLogin(@Body() body: { email: string; code: string }) {
+    return this.authService.verifyAndLogin(body.email, body.code);
+  }
 }

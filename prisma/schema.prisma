@@ -13,9 +13,10 @@ datasource db {
 }
 
 model User {
-  id       Int     @id @default(autoincrement())
-  username String  @unique
-  email    String? @unique
+  id            Int     @id @default(autoincrement())
+  username      String  @unique
+  email         String? @unique
+  emailVerified Boolean @default(false) @map("email_verified")
 
   posts        Post[]
   comments     Comment[]
@@ -24,6 +25,8 @@ model User {
 
   chatRooms    ChatRoom[]
   chatMessages ChatMessage[]
+
+  verificationCodes VerificationCode[]
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -111,4 +114,19 @@ model ChatMessage {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
+}
+
+model VerificationCode {
+  id     Int    @id @default(autoincrement())
+  email  String
+  code   String
+  userId Int?   @map("user_id")
+
+  user      User?    @relation(fields: [userId], references: [id])
+  expiresAt DateTime @map("expires_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@index([userId])
 }
