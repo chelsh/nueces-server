@@ -68,7 +68,7 @@ export class AuthService {
         },
         ...tokens,
       };
-    } catch (error) {
+    } catch {
       throw new Error('Invalid refresh token');
     }
   }
