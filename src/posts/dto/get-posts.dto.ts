@@ -6,4 +6,9 @@ export class GetPostsDto {
   @IsInt()
   @Type(() => Number)
   lastId?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Type(() => Number)
+  limit?: number;
 }
