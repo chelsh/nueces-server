@@ -133,6 +133,31 @@ export class ChatsRepository {
     });
   }
 
+  // 읽음 커서 갱신 (입장 시 최신 메시지 id로)
+  async upsertReadCursor(
+    userId: number,
+    chatRoomId: number,
+    lastReadMessageId: number,
+  ) {
+    return this.prisma.chatReadCursor.upsert({
+      where: {
+        userId_chatRoomId: { userId, chatRoomId },
+      },
+      create: { userId, chatRoomId, lastReadMessageId },
+      update: { lastReadMessageId },
+    });
+  }
+
+  // 특정 유저의 채팅방 읽음 커서 조회
+  async findReadCursor(chatRoomId: number, userId: number) {
+    return this.prisma.chatReadCursor.findUnique({
+      where: {
+        userId_chatRoomId: { userId, chatRoomId },
+      },
+      select: { lastReadMessageId: true },
+    });
+  }
+
   // 두 사용자 간의 기존 채팅방 찾기
   async findChatRoomByUsers(userIds: number[]) {
     return this.prisma.chatRoom.findFirst({
