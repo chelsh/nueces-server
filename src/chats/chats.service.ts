@@ -69,13 +69,30 @@ export class ChatsService {
     );
   }
 
-  // 메시지 목록 조회
+  // 메시지 목록 조회 (입장 시 읽음 커서 갱신, 상대방 읽음 정보 포함)
   async getMessages(chatRoomId: number, userId: number, lastId?: number) {
-    // 채팅방 존재 및 권한 확인
-    await this.getChatRoom(chatRoomId, userId);
+    const chatRoom = await this.getChatRoom(chatRoomId, userId);
 
-    // 메시지 조회 (역순으로 가져온 후 뒤집기)
     const messages = await this.chatsRepository.findMessages(chatRoomId, lastId);
-    return messages.reverse();
+    const reversed = messages.reverse();
+
+    // 입장 시: 현재 유저의 읽음 커서를 이번에 조회한 메시지 중 최신 id로 갱신
+    if (reversed.length > 0) {
+      const latestId = reversed[reversed.length - 1].id;
+      await this.chatsRepository.upsertReadCursor(userId, chatRoomId, latestId);
+    }
+
+    // 상대방의 마지막 읽은 메시지 id (내 메시지 읽음 표시용)
+    const otherUser = chatRoom.users.find((u) => u.id !== userId);
+    const otherReadCursor = otherUser
+      ? await this.chatsRepository.findReadCursor(chatRoomId, otherUser.id)
+      : null;
+    const otherUserLastReadMessageId =
+      otherReadCursor?.lastReadMessageId ?? null;
+
+    return {
+      messages: reversed,
+      otherUserLastReadMessageId,
+    };
   }
 }
