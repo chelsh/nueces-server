@@ -158,6 +158,18 @@ export class ChatsRepository {
     });
   }
 
+  // 여러 채팅방에 대한 유저 읽음 커서 일괄 조회 (목록용)
+  async findReadCursorsForUser(userId: number, chatRoomIds: number[]) {
+    if (chatRoomIds.length === 0) return [];
+    return this.prisma.chatReadCursor.findMany({
+      where: {
+        userId,
+        chatRoomId: { in: chatRoomIds },
+      },
+      select: { chatRoomId: true, lastReadMessageId: true },
+    });
+  }
+
   // 두 사용자 간의 기존 채팅방 찾기
   async findChatRoomByUsers(userIds: number[]) {
     return this.prisma.chatRoom.findFirst({
