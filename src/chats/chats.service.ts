@@ -1,14 +1,25 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ChatsRepository } from './repositories/chats.repository';
 import { CreateChatRoomDto } from './dto/create-chat-room.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
 
 @Injectable()
 export class ChatsService {
-  constructor(private chatsRepository: ChatsRepository) {}
+  constructor(
+    private chatsRepository: ChatsRepository,
+    private eventEmitter: EventEmitter2,
+  ) {}
 
   // 채팅방 생성 또는 기존 채팅방 반환
-  async createOrGetChatRoom(userId: number, createChatRoomDto: CreateChatRoomDto) {
+  async createOrGetChatRoom(
+    userId: number,
+    createChatRoomDto: CreateChatRoomDto,
+  ) {
     const { otherUserId } = createChatRoomDto;
 
     // 자기 자신과 채팅방 생성 방지
@@ -30,9 +41,27 @@ export class ChatsService {
     return this.chatsRepository.createChatRoom([userId, otherUserId]);
   }
 
-  // 내 채팅방 목록 조회
+  // 내 채팅방 목록 조회 (hasUnread 포함)
   async getMyChatRooms(userId: number, lastId?: number) {
-    return this.chatsRepository.findMyChatRooms(userId, lastId);
+    const rooms = await this.chatsRepository.findMyChatRooms(userId, lastId);
+    const roomIds = rooms.map((r) => r.id);
+    const cursors = await this.chatsRepository.findReadCursorsForUser(
+      userId,
+      roomIds,
+    );
+    const cursorByRoom = new Map(
+      cursors.map((c) => [c.chatRoomId, c.lastReadMessageId]),
+    );
+    return rooms.map((room) => {
+      const lastMsg = room.chatMessages[0];
+      const lastReadId = cursorByRoom.get(room.id) ?? null;
+      const lastMessageIsFromOther = lastMsg && lastMsg.user.id !== userId;
+      const hasUnread =
+        !!lastMsg &&
+        lastMessageIsFromOther &&
+        (lastReadId === null || lastMsg.id > lastReadId);
+      return { ...room, hasUnread };
+    });
   }
 
   // 채팅방 상세 조회
@@ -59,7 +88,7 @@ export class ChatsService {
     createMessageDto: CreateMessageDto,
   ) {
     // 채팅방 존재 및 권한 확인
-    const chatRoom = await this.getChatRoom(chatRoomId, userId);
+    await this.getChatRoom(chatRoomId, userId);
 
     // 메시지 생성
     return this.chatsRepository.createMessage(
@@ -69,17 +98,31 @@ export class ChatsService {
     );
   }
 
-  // 메시지 목록 조회 (입장 시 읽음 커서 갱신, 상대방 읽음 정보 포함)
-  async getMessages(chatRoomId: number, userId: number, lastId?: number) {
+  // 메시지 목록 조회 (첫 페이지만 읽음 커서 갱신, 상대방 읽음 정보 포함)
+  async getMessages(
+    chatRoomId: number,
+    userId: number,
+    lastId?: number,
+    limit = 30,
+  ) {
     const chatRoom = await this.getChatRoom(chatRoomId, userId);
 
-    const messages = await this.chatsRepository.findMessages(chatRoomId, lastId);
+    const messages = await this.chatsRepository.findMessages(
+      chatRoomId,
+      lastId,
+      limit,
+    );
     const reversed = messages.reverse();
 
-    // 입장 시: 현재 유저의 읽음 커서를 이번에 조회한 메시지 중 최신 id로 갱신
-    if (reversed.length > 0) {
+    // 첫 페이지(입장) 시에만 읽음 커서 갱신 (이번에 조회한 메시지 중 최신 id)
+    if (lastId === undefined && reversed.length > 0) {
       const latestId = reversed[reversed.length - 1].id;
       await this.chatsRepository.upsertReadCursor(userId, chatRoomId, latestId);
+      this.eventEmitter.emit('chat.read_cursor_updated', {
+        chatRoomId,
+        userId,
+        lastReadMessageId: latestId,
+      });
     }
 
     // 상대방의 마지막 읽은 메시지 id (내 메시지 읽음 표시용)
@@ -94,5 +137,39 @@ export class ChatsService {
       messages: reversed,
       otherUserLastReadMessageId,
     };
+  }
+
+  /** 상대가 방에 있을 때 즉시 읽음 처리 (커서 갱신 + 소켓 브로드캐스트) */
+  async markAsReadByUser(
+    chatRoomId: number,
+    userId: number,
+    lastReadMessageId: number,
+  ) {
+    await this.chatsRepository.upsertReadCursor(
+      userId,
+      chatRoomId,
+      lastReadMessageId,
+    );
+    this.eventEmitter.emit('chat.read_cursor_updated', {
+      chatRoomId,
+      userId,
+      lastReadMessageId,
+    });
+  }
+
+  /** 상대방의 마지막 읽은 메시지 id (Gateway에서 new_message 시 사용) */
+  async getOtherUserLastReadMessageId(
+    chatRoomId: number,
+    currentUserId: number,
+  ): Promise<number | null> {
+    const chatRoom = await this.chatsRepository.findChatRoomById(chatRoomId);
+    if (!chatRoom) return null;
+    const otherUser = chatRoom.users.find((u) => u.id !== currentUserId);
+    if (!otherUser) return null;
+    const cursor = await this.chatsRepository.findReadCursor(
+      chatRoomId,
+      otherUser.id,
+    );
+    return cursor?.lastReadMessageId ?? null;
   }
 }

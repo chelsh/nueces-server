@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
@@ -7,7 +8,13 @@ import { PostsModule } from './posts/posts.module';
 import { ChatsModule } from './chats/chats.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, PostsModule, ChatsModule],
+  imports: [
+    EventEmitterModule.forRoot(),
+    PrismaModule,
+    AuthModule,
+    PostsModule,
+    ChatsModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

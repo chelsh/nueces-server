@@ -1,12 +1,20 @@
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
 import { ChatsController } from './chats.controller';
 import { ChatsService } from './chats.service';
+import { ChatsGateway } from './chats.gateway';
 import { ChatsRepository } from './repositories/chats.repository';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [
+    PrismaModule,
+    JwtModule.register({
+      secret: process.env.JWT_SECRET,
+      signOptions: { expiresIn: '15m' },
+    }),
+  ],
   controllers: [ChatsController],
-  providers: [ChatsService, ChatsRepository],
+  providers: [ChatsService, ChatsRepository, ChatsGateway],
 })
 export class ChatsModule {}

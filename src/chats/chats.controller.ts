@@ -25,7 +25,10 @@ export class ChatsController {
     @CurrentUser() user: any,
     @Body() createChatRoomDto: CreateChatRoomDto,
   ) {
-    return this.chatsService.createOrGetChatRoom(user.userId, createChatRoomDto);
+    return this.chatsService.createOrGetChatRoom(
+      user.userId,
+      createChatRoomDto,
+    );
   }
 
   // 내 채팅방 목록 조회
@@ -61,6 +64,11 @@ export class ChatsController {
     @CurrentUser() user: any,
     @Query() query: GetChatsDto,
   ) {
-    return this.chatsService.getMessages(+chatRoomId, user.userId, query.lastId);
+    return this.chatsService.getMessages(
+      +chatRoomId,
+      user.userId,
+      query.lastId,
+      query.limit,
+    );
   }
 }
