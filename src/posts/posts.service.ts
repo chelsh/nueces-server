@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
+import { EmotionVisibility } from '@prisma/client';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { PostsRepository } from './repositories/posts.repository';
@@ -16,33 +17,59 @@ export class PostsService {
     private commentsRepository: CommentsRepository,
   ) {}
 
+  private maskEmotion<
+    T extends { emotion?: any; emotionVisibility?: any; userId?: number },
+  >(post: T, viewerId?: number): T {
+    if (
+      post.emotionVisibility === EmotionVisibility.HIDDEN &&
+      post.userId !== viewerId
+    ) {
+      return { ...post, emotion: null };
+    }
+    return post;
+  }
+
   // 게시글 작성
   async createPost(userId: number, createPostDto: CreatePostDto) {
     return this.postsRepository.create({
       title: createPostDto.title,
       content: createPostDto.content,
+      emotion: createPostDto.emotion,
+      emotionVisibility: createPostDto.emotionVisibility,
       userId,
     });
   }
 
   // 게시글 전체 조회 (lastId 기반 pagination)
-  async getPosts(lastId?: number, limit = 20) {
-    return this.postsRepository.findMany(lastId, limit);
+  async getPosts(userId?: number, lastId?: number, limit = 20) {
+    const posts = await this.postsRepository.findMany(lastId, limit);
+    return posts.map((p) => this.maskEmotion(p, userId));
   }
 
   // 내가 쓴 게시글 조회
   async getMyPosts(userId: number, lastId?: number, limit = 20) {
-    return this.postsRepository.findMyPosts(userId, lastId, limit);
+    const posts = await this.postsRepository.findMyPosts(userId, lastId, limit);
+    return posts.map((p) => this.maskEmotion(p, userId));
   }
 
   // 내가 좋아요한 게시글 조회
   async getLikedPosts(userId: number, lastId?: number, limit = 20) {
-    return this.postsRepository.findLikedPosts(userId, lastId, limit);
+    const posts = await this.postsRepository.findLikedPosts(
+      userId,
+      lastId,
+      limit,
+    );
+    return posts.map((p) => this.maskEmotion(p, userId));
   }
 
   // 내가 댓글 단 게시글 조회
   async getCommentedPosts(userId: number, lastId?: number, limit = 20) {
-    return this.postsRepository.findCommentedPosts(userId, lastId, limit);
+    const posts = await this.postsRepository.findCommentedPosts(
+      userId,
+      lastId,
+      limit,
+    );
+    return posts.map((p) => this.maskEmotion(p, userId));
   }
 
   // 게시글 하나 조회 (상세 정보)
@@ -60,10 +87,7 @@ export class PostsService {
       isLiked = !!like;
     }
 
-    return {
-      ...post,
-      isLiked,
-    };
+    return this.maskEmotion({ ...post, isLiked }, userId);
   }
 
   // 댓글 작성

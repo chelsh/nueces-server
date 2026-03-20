@@ -1,4 +1,5 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEnum } from 'class-validator';
+import { Emotion, EmotionVisibility } from '@prisma/client';
 
 export class CreatePostDto {
   @IsString()
@@ -8,4 +9,12 @@ export class CreatePostDto {
   @IsString()
   @IsNotEmpty()
   content: string;
+
+  @IsOptional()
+  @IsEnum(Emotion)
+  emotion?: Emotion;
+
+  @IsOptional()
+  @IsEnum(EmotionVisibility)
+  emotionVisibility?: EmotionVisibility;
 }
