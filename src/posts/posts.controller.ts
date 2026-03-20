@@ -31,8 +31,8 @@ export class PostsController {
 
   // 게시글 전체 조회
   @Get()
-  async getPosts(@Query() query: GetPostsDto) {
-    return this.postsService.getPosts(query.lastId, query.limit);
+  async getPosts(@CurrentUser() user: any, @Query() query: GetPostsDto) {
+    return this.postsService.getPosts(user.userId, query.lastId, query.limit);
   }
 
   // 내가 쓴 게시글 조회

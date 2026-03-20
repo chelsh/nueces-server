@@ -29,13 +29,13 @@ export class EmailService {
     const msg = {
       to: email,
       from: fromEmail,
-      subject: 'Lokey - Email Verification Code',
+      subject: 'JellyDrop - Email Verification Code',
       text: `Your verification code is: ${code}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <h2 style="color: #333;">Email Verification</h2>
           <p style="font-size: 16px; color: #666;">
-            Your verification code for Lokey is:
+            Your verification code for JellyDrop is:
           </p>
           <div style="background-color: #f5f5f5; padding: 20px; text-align: center; border-radius: 8px; margin: 20px 0;">
             <h1 style="color: #007AFF; font-size: 32px; letter-spacing: 8px; margin: 0;">

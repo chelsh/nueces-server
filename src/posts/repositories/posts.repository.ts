@@ -1,11 +1,18 @@
 import { Injectable } from '@nestjs/common';
+import { Emotion, EmotionVisibility } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class PostsRepository {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: { title: string; content: string; userId: number }) {
+  async create(data: {
+    title: string;
+    content: string;
+    emotion?: Emotion;
+    emotionVisibility?: EmotionVisibility;
+    userId: number;
+  }) {
     return this.prisma.post.create({
       data,
       include: {

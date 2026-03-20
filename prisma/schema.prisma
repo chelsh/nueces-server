@@ -39,6 +39,9 @@ model Post {
   title   String
   content String
 
+  emotion           Emotion?
+  emotionVisibility EmotionVisibility @default(VISIBLE) @map("emotion_visibility")
+
   comments Comment[]
   likes    PostLike[]
   user     User       @relation(fields: [userId], references: [id])
@@ -144,4 +147,21 @@ model VerificationCode {
 
   @@index([email])
   @@index([userId])
+}
+
+enum Emotion {
+  ANGER
+  ANXIETY
+  JOY
+  CALM
+  SADNESS
+  FEAR
+  LONELINESS
+  NUMB
+  EXCITEMENT
+}
+
+enum EmotionVisibility {
+  VISIBLE
+  HIDDEN
 }
