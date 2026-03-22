@@ -26,12 +26,15 @@ export class PostsRepository {
     });
   }
 
-  async findMany(lastId?: number, limit = 20) {
+  async findMany(lastId?: number, limit = 20, blockedUserIds: number[] = []) {
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     return this.prisma.post.findMany({
       where: {
         deletedAt: null,
         createdAt: { gte: oneDayAgo },
+        ...(blockedUserIds.length > 0 && {
+          userId: { notIn: blockedUserIds },
+        }),
         ...(lastId && {
           id: {
             lt: lastId,
@@ -253,6 +256,18 @@ export class PostsRepository {
           },
         },
       },
+    });
+  }
+
+  async createReport(postId: number, reporterId: number, reason: string) {
+    return this.prisma.report.create({
+      data: { postId, reporterId, reason },
+    });
+  }
+
+  async findReport(postId: number, reporterId: number) {
+    return this.prisma.report.findFirst({
+      where: { postId, reporterId },
     });
   }
 
