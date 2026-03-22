@@ -12,7 +12,6 @@ import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { GetPostsDto } from './dto/get-posts.dto';
-import { ReportPostDto } from './dto/report-post.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
@@ -90,20 +89,6 @@ export class PostsController {
     @CurrentUser() user: any,
   ) {
     return this.postsService.likeComment(+commentId, user.userId);
-  }
-
-  // 게시글 신고
-  @Post(':id/report')
-  async reportPost(
-    @Param('id') postId: number,
-    @CurrentUser() user: any,
-    @Body() reportPostDto: ReportPostDto,
-  ) {
-    return this.postsService.reportPost(
-      +postId,
-      user.userId,
-      reportPostDto.reason,
-    );
   }
 
   // 게시글 삭제 (soft delete)

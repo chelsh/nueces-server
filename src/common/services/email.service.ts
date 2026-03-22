@@ -1,44 +1,34 @@
 import { Injectable } from '@nestjs/common';
-import * as nodemailer from 'nodemailer';
+import * as sgMail from '@sendgrid/mail';
 
 @Injectable()
 export class EmailService {
-  private transporter: nodemailer.Transporter;
-
   constructor() {
-    const host = process.env.SMTP_HOST;
-    const port = Number(process.env.SMTP_PORT) || 587;
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
-
-    if (host && user && pass) {
-      this.transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure: port === 465,
-        auth: { user, pass },
-      });
+    const apiKey = process.env.SENDGRID_API_KEY;
+    if (apiKey) {
+      sgMail.setApiKey(apiKey);
     } else {
       console.warn(
-        '⚠️ SMTP credentials not found. Email sending will be disabled.',
+        '⚠️ SENDGRID_API_KEY not found. Email sending will be disabled.',
       );
     }
   }
 
   async sendVerificationCode(email: string, code: string): Promise<void> {
+    const apiKey = process.env.SENDGRID_API_KEY;
     const fromEmail = process.env.EMAIL_FROM;
 
-    if (!this.transporter || !fromEmail) {
+    if (!apiKey || !fromEmail) {
       console.log('📧 [DEV MODE] Verification code for', email, ':', code);
       console.log(
-        '⚠️ Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and EMAIL_FROM in .env to send real emails',
+        '⚠️ Set SENDGRID_API_KEY and EMAIL_FROM in .env to send real emails',
       );
       return;
     }
 
-    const mailOptions = {
-      from: fromEmail,
+    const msg = {
       to: email,
+      from: fromEmail,
       subject: 'JellyDrop - Email Verification Code',
       text: `Your verification code is: ${code}`,
       html: `
@@ -63,7 +53,7 @@ export class EmailService {
     };
 
     try {
-      await this.transporter.sendMail(mailOptions);
+      await sgMail.send(msg);
       console.log('✅ Verification email sent to:', email);
     } catch (error) {
       console.error('❌ Failed to send email:', error);

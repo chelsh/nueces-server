@@ -7,14 +7,12 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ChatsRepository } from './repositories/chats.repository';
 import { CreateChatRoomDto } from './dto/create-chat-room.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
-import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class ChatsService {
   constructor(
     private chatsRepository: ChatsRepository,
     private eventEmitter: EventEmitter2,
-    private usersService: UsersService,
   ) {}
 
   // 채팅방 생성 또는 기존 채팅방 반환
@@ -27,14 +25,6 @@ export class ChatsService {
     // 자기 자신과 채팅방 생성 방지
     if (userId === otherUserId) {
       throw new BadRequestException('Cannot create chat room with yourself');
-    }
-
-    // 차단 여부 확인 (양방향)
-    const blockedIds = await this.usersService.getBlockedUserIds(userId);
-    if (blockedIds.includes(otherUserId)) {
-      throw new BadRequestException(
-        'Cannot create chat room with a blocked user',
-      );
     }
 
     // 기존 채팅방 확인
@@ -51,15 +41,9 @@ export class ChatsService {
     return this.chatsRepository.createChatRoom([userId, otherUserId]);
   }
 
-  // 내 채팅방 목록 조회 (hasUnread 포함, 차단 유저 제외)
+  // 내 채팅방 목록 조회 (hasUnread 포함)
   async getMyChatRooms(userId: number, lastId?: number) {
-    const blockedIds = await this.usersService.getBlockedUserIds(userId);
-    const allRooms = await this.chatsRepository.findMyChatRooms(userId, lastId);
-    const rooms = blockedIds.length > 0
-      ? allRooms.filter(
-          (room) => !room.users.some((u) => blockedIds.includes(u.id)),
-        )
-      : allRooms;
+    const rooms = await this.chatsRepository.findMyChatRooms(userId, lastId);
     const roomIds = rooms.map((r) => r.id);
     const cursors = await this.chatsRepository.findReadCursorsForUser(
       userId,

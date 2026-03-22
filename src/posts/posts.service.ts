@@ -9,14 +9,12 @@ import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { PostsRepository } from './repositories/posts.repository';
 import { CommentsRepository } from './repositories/comments.repository';
-import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class PostsService {
   constructor(
     private postsRepository: PostsRepository,
     private commentsRepository: CommentsRepository,
-    private usersService: UsersService,
   ) {}
 
   private maskEmotion<
@@ -44,10 +42,7 @@ export class PostsService {
 
   // 게시글 전체 조회 (lastId 기반 pagination)
   async getPosts(userId?: number, lastId?: number, limit = 20) {
-    const blockedIds = userId
-      ? await this.usersService.getBlockedUserIds(userId)
-      : [];
-    const posts = await this.postsRepository.findMany(lastId, limit, blockedIds);
+    const posts = await this.postsRepository.findMany(lastId, limit);
     return posts.map((p) => this.maskEmotion(p, userId));
   }
 
@@ -199,29 +194,6 @@ export class PostsService {
       message: 'Comment liked',
       isLiked: true,
     };
-  }
-
-  // 게시글 신고
-  async reportPost(postId: number, reporterId: number, reason: string) {
-    const post = await this.postsRepository.findById(postId);
-    if (!post) {
-      throw new NotFoundException('Post not found');
-    }
-
-    if (post.userId === reporterId) {
-      throw new BadRequestException('Cannot report your own post');
-    }
-
-    const existingReport = await this.postsRepository.findReport(
-      postId,
-      reporterId,
-    );
-    if (existingReport) {
-      throw new BadRequestException('You have already reported this post');
-    }
-
-    await this.postsRepository.createReport(postId, reporterId, reason);
-    return { message: 'Post reported successfully' };
   }
 
   // 게시글 삭제 (soft delete)
