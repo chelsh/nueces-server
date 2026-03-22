@@ -27,9 +27,11 @@ export class PostsRepository {
   }
 
   async findMany(lastId?: number, limit = 20) {
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     return this.prisma.post.findMany({
       where: {
         deletedAt: null,
+        createdAt: { gte: oneDayAgo },
         ...(lastId && {
           id: {
             lt: lastId,
