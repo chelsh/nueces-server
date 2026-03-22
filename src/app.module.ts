@@ -6,6 +6,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { PostsModule } from './posts/posts.module';
 import { ChatsModule } from './chats/chats.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { ChatsModule } from './chats/chats.module';
     AuthModule,
     PostsModule,
     ChatsModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

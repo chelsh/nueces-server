@@ -29,6 +29,10 @@ model User {
 
   verificationCodes VerificationCode[]
 
+  reports       Report[]
+  blockedUsers  UserBlock[] @relation("blocker")
+  blockedBy     UserBlock[] @relation("blocked")
+
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
@@ -44,6 +48,7 @@ model Post {
 
   comments Comment[]
   likes    PostLike[]
+  reports  Report[]
   user     User       @relation(fields: [userId], references: [id])
   userId   Int        @map("user_id")
 
@@ -147,6 +152,37 @@ model VerificationCode {
 
   @@index([email])
   @@index([userId])
+}
+
+model Report {
+  id     Int    @id @default(autoincrement())
+  reason String
+
+  reporter   User @relation(fields: [reporterId], references: [id])
+  reporterId Int  @map("reporter_id")
+
+  post   Post? @relation(fields: [postId], references: [id])
+  postId Int?  @map("post_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([reporterId])
+  @@index([postId])
+}
+
+model UserBlock {
+  id Int @id @default(autoincrement())
+
+  blocker   User @relation("blocker", fields: [blockerId], references: [id])
+  blockerId Int  @map("blocker_id")
+
+  blocked   User @relation("blocked", fields: [blockedId], references: [id])
+  blockedId Int  @map("blocked_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([blockerId, blockedId])
+  @@map("user_block")
 }
 
 enum Emotion {
