@@ -1,5 +1,6 @@
 [build]
-buildCommand = "npm install --include=dev && npx prisma generate && npm run build"
+installCommand = "npm install --include=dev"
+buildCommand = "npx prisma generate && npm run build"
 
 [deploy]
 startCommand = "node dist/src/main.js"
