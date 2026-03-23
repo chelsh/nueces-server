@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Body,
   UseGuards,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
@@ -28,5 +29,14 @@ export class UsersController {
   @Get('blocked')
   async getBlockedUsers(@CurrentUser() user: any) {
     return this.usersService.getBlockedUsers(user.userId);
+  }
+
+  @Post(':id/report')
+  async reportUser(
+    @CurrentUser() user: any,
+    @Param('id') reportedId: number,
+    @Body() body: { reason: string },
+  ) {
+    return this.usersService.reportUser(user.userId, +reportedId, body.reason);
   }
 }

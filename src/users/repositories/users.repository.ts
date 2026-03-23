@@ -50,4 +50,24 @@ export class UsersRepository {
     });
     return blocks.map((b) => b.blockedId);
   }
+
+  async createUserReport(reporterId: number, reportedUserId: number, reason: string) {
+    return this.prisma.report.create({
+      data: { reporterId, reportedUserId, reason },
+    });
+  }
+
+  async findUserReport(reporterId: number, reportedUserId: number) {
+    return this.prisma.report.findFirst({
+      where: { reporterId, reportedUserId },
+    });
+  }
+
+  async getBlockedByUserIds(userId: number): Promise<number[]> {
+    const blocks = await this.prisma.userBlock.findMany({
+      where: { blockedId: userId },
+      select: { blockerId: true },
+    });
+    return blocks.map((b) => b.blockerId);
+  }
 }

@@ -186,7 +186,13 @@ export class PostsRepository {
     });
   }
 
-  async findLikedPosts(userId: number, lastId?: number, limit = 20) {
+  async findLikedPosts(
+    userId: number,
+    lastId?: number,
+    limit = 20,
+    excludePostIds: number[] = [],
+    excludeUserIds: number[] = [],
+  ) {
     return this.prisma.post.findMany({
       where: {
         deletedAt: null,
@@ -195,6 +201,12 @@ export class PostsRepository {
             userId,
           },
         },
+        ...(excludePostIds.length > 0 && {
+          id: { notIn: excludePostIds },
+        }),
+        ...(excludeUserIds.length > 0 && {
+          userId: { notIn: excludeUserIds },
+        }),
         ...(lastId && {
           id: {
             lt: lastId,
@@ -222,7 +234,13 @@ export class PostsRepository {
     });
   }
 
-  async findCommentedPosts(userId: number, lastId?: number, limit = 20) {
+  async findCommentedPosts(
+    userId: number,
+    lastId?: number,
+    limit = 20,
+    excludePostIds: number[] = [],
+    excludeUserIds: number[] = [],
+  ) {
     return this.prisma.post.findMany({
       where: {
         deletedAt: null,
@@ -232,6 +250,12 @@ export class PostsRepository {
             deletedAt: null,
           },
         },
+        ...(excludePostIds.length > 0 && {
+          id: { notIn: excludePostIds },
+        }),
+        ...(excludeUserIds.length > 0 && {
+          userId: { notIn: excludeUserIds },
+        }),
         ...(lastId && {
           id: {
             lt: lastId,
@@ -263,6 +287,14 @@ export class PostsRepository {
     return this.prisma.report.create({
       data: { postId, reporterId, reason },
     });
+  }
+
+  async getReportedPostIds(reporterId: number): Promise<number[]> {
+    const reports = await this.prisma.report.findMany({
+      where: { reporterId },
+      select: { postId: true },
+    });
+    return reports.filter((r) => r.postId != null).map((r) => r.postId!);
   }
 
   async findReport(postId: number, reporterId: number) {

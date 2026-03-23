@@ -29,9 +29,10 @@ model User {
 
   verificationCodes VerificationCode[]
 
-  reports       Report[]
-  blockedUsers  UserBlock[] @relation("blocker")
-  blockedBy     UserBlock[] @relation("blocked")
+  reports         Report[]   @relation("reporter")
+  reportedBy      Report[]   @relation("reported_user")
+  blockedUsers    UserBlock[] @relation("blocker")
+  blockedBy       UserBlock[] @relation("blocked")
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
@@ -158,16 +159,20 @@ model Report {
   id     Int    @id @default(autoincrement())
   reason String
 
-  reporter   User @relation(fields: [reporterId], references: [id])
+  reporter   User @relation("reporter", fields: [reporterId], references: [id])
   reporterId Int  @map("reporter_id")
 
   post   Post? @relation(fields: [postId], references: [id])
   postId Int?  @map("post_id")
 
+  reportedUser   User? @relation("reported_user", fields: [reportedUserId], references: [id])
+  reportedUserId Int?  @map("reported_user_id")
+
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([reporterId])
   @@index([postId])
+  @@index([reportedUserId])
 }
 
 model UserBlock {

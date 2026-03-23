@@ -94,7 +94,16 @@ export class ChatsService {
       throw new BadRequestException('You are not a member of this chat room');
     }
 
-    return chatRoom;
+    // 상대방이 나를 차단했는지 확인
+    const otherUser = chatRoom.users.find((u) => u.id !== userId);
+    let isBlockedByOther = false;
+    if (otherUser) {
+      const blockedByIds =
+        await this.usersService.getBlockedUserIds(otherUser.id);
+      isBlockedByOther = blockedByIds.includes(userId);
+    }
+
+    return { ...chatRoom, isBlockedByOther };
   }
 
   // 메시지 전송

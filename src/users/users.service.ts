@@ -41,4 +41,33 @@ export class UsersService {
   async getBlockedUserIds(userId: number): Promise<number[]> {
     return this.usersRepository.getBlockedUserIds(userId);
   }
+
+  async reportUser(reporterId: number, reportedUserId: number, reason: string) {
+    if (reporterId === reportedUserId) {
+      throw new BadRequestException('Cannot report yourself');
+    }
+
+    const existing = await this.usersRepository.findUserReport(
+      reporterId,
+      reportedUserId,
+    );
+    if (existing) {
+      throw new ConflictException('You have already reported this user');
+    }
+
+    await this.usersRepository.createUserReport(
+      reporterId,
+      reportedUserId,
+      reason,
+    );
+    return { message: 'User reported successfully' };
+  }
+
+  async getAllHiddenUserIds(userId: number): Promise<number[]> {
+    const [blockedIds, blockedByIds] = await Promise.all([
+      this.usersRepository.getBlockedUserIds(userId),
+      this.usersRepository.getBlockedByUserIds(userId),
+    ]);
+    return [...new Set([...blockedIds, ...blockedByIds])];
+  }
 }

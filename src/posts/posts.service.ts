@@ -45,7 +45,7 @@ export class PostsService {
   // 게시글 전체 조회 (lastId 기반 pagination)
   async getPosts(userId?: number, lastId?: number, limit = 20) {
     const blockedIds = userId
-      ? await this.usersService.getBlockedUserIds(userId)
+      ? await this.usersService.getAllHiddenUserIds(userId)
       : [];
     const posts = await this.postsRepository.findMany(lastId, limit, blockedIds);
     return posts.map((p) => this.maskEmotion(p, userId));
@@ -59,20 +59,32 @@ export class PostsService {
 
   // 내가 좋아요한 게시글 조회
   async getLikedPosts(userId: number, lastId?: number, limit = 20) {
+    const [reportedPostIds, hiddenUserIds] = await Promise.all([
+      this.postsRepository.getReportedPostIds(userId),
+      this.usersService.getAllHiddenUserIds(userId),
+    ]);
     const posts = await this.postsRepository.findLikedPosts(
       userId,
       lastId,
       limit,
+      reportedPostIds,
+      hiddenUserIds,
     );
     return posts.map((p) => this.maskEmotion(p, userId));
   }
 
   // 내가 댓글 단 게시글 조회
   async getCommentedPosts(userId: number, lastId?: number, limit = 20) {
+    const [reportedPostIds, hiddenUserIds] = await Promise.all([
+      this.postsRepository.getReportedPostIds(userId),
+      this.usersService.getAllHiddenUserIds(userId),
+    ]);
     const posts = await this.postsRepository.findCommentedPosts(
       userId,
       lastId,
       limit,
+      reportedPostIds,
+      hiddenUserIds,
     );
     return posts.map((p) => this.maskEmotion(p, userId));
   }
@@ -108,6 +120,14 @@ export class PostsService {
       throw new NotFoundException('Post not found');
     }
 
+    // 게시글 작성자가 나를 차단했거나 내가 차단한 경우
+    if (post.userId !== userId) {
+      const hiddenIds = await this.usersService.getAllHiddenUserIds(userId);
+      if (hiddenIds.includes(post.userId)) {
+        throw new ForbiddenException('You cannot comment on this post');
+      }
+    }
+
     // 대댓글인 경우 부모 댓글 확인
     if (createCommentDto.parentCommentId) {
       const parentComment = await this.commentsRepository.findById(
@@ -140,6 +160,14 @@ export class PostsService {
 
     if (!post) {
       throw new NotFoundException('Post not found');
+    }
+
+    // 게시글 작성자가 나를 차단했거나 내가 차단한 경우
+    if (post.userId !== userId) {
+      const hiddenIds = await this.usersService.getAllHiddenUserIds(userId);
+      if (hiddenIds.includes(post.userId)) {
+        throw new ForbiddenException('You cannot like this post');
+      }
     }
 
     // 이미 좋아요를 눌렀는지 확인
