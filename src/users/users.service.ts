@@ -10,6 +10,11 @@ import { UsersRepository } from './repositories/users.repository';
 export class UsersService {
   constructor(private usersRepository: UsersRepository) {}
 
+  async isUserDeleted(userId: number): Promise<boolean> {
+    const user = await this.usersRepository.findUserById(userId);
+    return !user || !!user.deletedAt;
+  }
+
   async blockUser(blockerId: number, blockedId: number) {
     if (blockerId === blockedId) {
       throw new BadRequestException('Cannot block yourself');

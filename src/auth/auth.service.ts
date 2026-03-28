@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { generateRandomUsername } from './utils/random-username.util';
@@ -69,7 +70,7 @@ export class AuthService {
         ...tokens,
       };
     } catch {
-      throw new Error('Invalid refresh token');
+      throw new UnauthorizedException('Invalid refresh token');
     }
   }
 
@@ -263,6 +264,18 @@ export class AuthService {
       message: 'Email verified successfully',
       emailVerified: true,
     };
+  }
+
+  async deleteAccount(userId: number) {
+    const user = await this.authRepository.findUserById(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    await this.authRepository.softDeleteUser(userId);
+
+    return { message: 'Account deleted successfully' };
   }
 
   private async generateTokens(userId: number, username: string) {

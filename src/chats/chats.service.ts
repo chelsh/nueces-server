@@ -29,6 +29,14 @@ export class ChatsService {
       throw new BadRequestException('Cannot create chat room with yourself');
     }
 
+    // 삭제된 유저와 채팅방 생성 방지
+    const isDeleted = await this.usersService.isUserDeleted(otherUserId);
+    if (isDeleted) {
+      throw new BadRequestException(
+        'Cannot create chat room with a deleted user',
+      );
+    }
+
     // 차단 여부 확인 (양방향)
     const blockedIds = await this.usersService.getBlockedUserIds(userId);
     if (blockedIds.includes(otherUserId)) {
@@ -97,13 +105,15 @@ export class ChatsService {
     // 상대방이 나를 차단했는지 확인
     const otherUser = chatRoom.users.find((u) => u.id !== userId);
     let isBlockedByOther = false;
+    let isOtherUserDeleted = false;
     if (otherUser) {
       const blockedByIds =
         await this.usersService.getBlockedUserIds(otherUser.id);
       isBlockedByOther = blockedByIds.includes(userId);
+      isOtherUserDeleted = await this.usersService.isUserDeleted(otherUser.id);
     }
 
-    return { ...chatRoom, isBlockedByOther };
+    return { ...chatRoom, isBlockedByOther, isOtherUserDeleted };
   }
 
   // 메시지 전송
