@@ -5,6 +5,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class UsersRepository {
   constructor(private prisma: PrismaService) {}
 
+  async findUserById(id: number) {
+    return this.prisma.user.findUnique({
+      where: { id },
+    });
+  }
+
   async blockUser(blockerId: number, blockedId: number) {
     return this.prisma.userBlock.create({
       data: { blockerId, blockedId },

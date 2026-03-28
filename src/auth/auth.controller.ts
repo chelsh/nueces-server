@@ -1,4 +1,12 @@
-import { Controller, Post, Body, Get, Patch, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Patch,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RefreshDto } from './dto/refresh.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -28,6 +36,12 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async updateMe(@CurrentUser() user: any, @Body() body: { username: string }) {
     return this.authService.updateUsername(user.userId, body.username);
+  }
+
+  @Delete('me')
+  @UseGuards(JwtAuthGuard)
+  async deleteAccount(@CurrentUser() user: any) {
+    return this.authService.deleteAccount(user.userId);
   }
 
   @Post('send-verification-code')

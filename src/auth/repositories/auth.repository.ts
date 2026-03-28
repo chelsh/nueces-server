@@ -82,4 +82,11 @@ export class AuthRepository {
       where: { id },
     });
   }
+
+  async softDeleteUser(id: number) {
+    return this.prisma.user.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  }
 }
