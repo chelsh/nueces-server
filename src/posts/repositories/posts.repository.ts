@@ -27,11 +27,11 @@ export class PostsRepository {
   }
 
   async findMany(lastId?: number, limit = 20, blockedUserIds: number[] = []) {
-    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const threeDaysAgo = new Date(Date.now() - 72 * 60 * 60 * 1000);
     return this.prisma.post.findMany({
       where: {
         deletedAt: null,
-        createdAt: { gte: oneDayAgo },
+        createdAt: { gte: threeDaysAgo },
         ...(blockedUserIds.length > 0 && {
           userId: { notIn: blockedUserIds },
         }),
