@@ -47,31 +47,32 @@ export class AuthService {
   }
 
   async refresh(refreshToken: string) {
+    // JWT 검증만 try-catch로 감싸서 토큰 오류만 401로 처리
+    let payload: any;
     try {
-      const payload = this.jwtService.verify(refreshToken, {
+      payload = this.jwtService.verify(refreshToken, {
         secret: process.env.JWT_SECRET,
       });
-
-      // 유저 확인
-      const user = await this.authRepository.findUserById(payload.sub);
-
-      if (!user) {
-        throw new Error('User not found');
-      }
-
-      // 새로운 토큰 생성
-      const tokens = await this.generateTokens(user.id, user.username);
-
-      return {
-        user: {
-          id: user.id,
-          username: user.username,
-        },
-        ...tokens,
-      };
     } catch {
       throw new UnauthorizedException('Invalid refresh token');
     }
+
+    // DB 조회는 별도로 — 오류 시 500으로 전파 (401로 잡지 않음)
+    const user = await this.authRepository.findUserById(payload.sub);
+
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException('User not found or deleted');
+    }
+
+    const tokens = await this.generateTokens(user.id, user.username);
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+      },
+      ...tokens,
+    };
   }
 
   async getMe(userId: number) {

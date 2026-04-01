@@ -11,10 +11,14 @@ import { AuthService } from './auth.service';
 import { RefreshDto } from './dto/refresh.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private notificationsService: NotificationsService,
+  ) {}
 
   @Post('enter')
   async enter() {
@@ -42,6 +46,23 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async deleteAccount(@CurrentUser() user: any) {
     return this.authService.deleteAccount(user.userId);
+  }
+
+  @Post('push-token')
+  @UseGuards(JwtAuthGuard)
+  async registerPushToken(
+    @CurrentUser() user: any,
+    @Body() body: { token: string },
+  ) {
+    await this.notificationsService.registerToken(user.userId, body.token);
+    return { message: 'Push token registered' };
+  }
+
+  @Delete('push-token')
+  @UseGuards(JwtAuthGuard)
+  async removePushToken(@Body() body: { token: string }) {
+    await this.notificationsService.removeToken(body.token);
+    return { message: 'Push token removed' };
   }
 
   @Post('send-verification-code')

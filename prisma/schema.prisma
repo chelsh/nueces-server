@@ -28,6 +28,7 @@ model User {
   chatReadCursors ChatReadCursor[]
 
   verificationCodes VerificationCode[]
+  pushTokens        PushToken[]
 
   reports         Report[]   @relation("reporter")
   reportedBy      Report[]   @relation("reported_user")
@@ -173,6 +174,20 @@ model Report {
   @@index([reporterId])
   @@index([postId])
   @@index([reportedUserId])
+}
+
+model PushToken {
+  id    Int    @id @default(autoincrement())
+  token String @unique
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("push_token")
 }
 
 model UserBlock {

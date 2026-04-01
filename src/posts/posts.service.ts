@@ -10,6 +10,7 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 import { PostsRepository } from './repositories/posts.repository';
 import { CommentsRepository } from './repositories/comments.repository';
 import { UsersService } from '../users/users.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class PostsService {
@@ -17,6 +18,7 @@ export class PostsService {
     private postsRepository: PostsRepository,
     private commentsRepository: CommentsRepository,
     private usersService: UsersService,
+    private notificationsService: NotificationsService,
   ) {}
 
   private maskEmotion<
@@ -145,12 +147,23 @@ export class PostsService {
       }
     }
 
-    return this.commentsRepository.create({
+    const comment = await this.commentsRepository.create({
       content: createCommentDto.content,
       userId,
       postId,
       parentCommentId: createCommentDto.parentCommentId,
     });
+
+    // 게시글 작성자에게 알림 (본인 제외)
+    if (post.userId !== userId) {
+      this.notificationsService.sendToUser(post.userId, {
+        title: 'New Comment',
+        body: `@${comment.user.username} commented on your Jelly`,
+        data: { type: 'comment', postId },
+      });
+    }
+
+    return comment;
   }
 
   // 게시글 좋아요
@@ -188,6 +201,15 @@ export class PostsService {
 
     // 좋아요 생성
     await this.postsRepository.createLike(postId, userId);
+
+    // 게시글 작성자에게 알림 (본인 제외)
+    if (post.userId !== userId) {
+      this.notificationsService.sendToUser(post.userId, {
+        title: 'New Like',
+        body: 'Someone liked your Jelly',
+        data: { type: 'like', postId },
+      });
+    }
 
     return {
       message: 'Post liked',

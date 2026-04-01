@@ -11,6 +11,7 @@ import { Server } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { Logger } from '@nestjs/common';
 import { ChatsService } from './chats.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 const CHAT_ROOM_PREFIX = 'chat:';
 const USER_ROOM_PREFIX = 'user:';
@@ -30,6 +31,7 @@ export class ChatsGateway
   constructor(
     private readonly chatsService: ChatsService,
     private readonly jwtService: JwtService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   afterInit() {
@@ -115,6 +117,13 @@ export class ChatsGateway
             message.id,
           );
           otherUserLastReadMessageId = message.id;
+        } else {
+          // 상대방이 채팅방 밖에 있을 때 푸시 알림 전송
+          this.notificationsService.sendToUser(otherUser.id, {
+            title: `@${message.user.username}`,
+            body: message.content,
+            data: { type: 'chat', chatId },
+          });
         }
       }
 
