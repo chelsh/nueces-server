@@ -26,7 +26,7 @@ export class NotificationsService {
 
   async sendToUser(
     userId: number,
-    { title, body, data }: { title: string; body: string; data?: object },
+    { title, body, data }: { title: string; body: string; data?: Record<string, unknown> },
   ) {
     const tokens = await this.prisma.pushToken.findMany({
       where: { userId },
