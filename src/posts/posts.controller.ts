@@ -106,6 +106,15 @@ export class PostsController {
     );
   }
 
+  // 댓글 삭제 (soft delete)
+  @Delete('comments/:commentId')
+  async deleteComment(
+    @Param('commentId') commentId: number,
+    @CurrentUser() user: any,
+  ) {
+    return this.postsService.deleteComment(+commentId, user.userId);
+  }
+
   // 게시글 삭제 (soft delete)
   @Delete(':id')
   async deletePost(@Param('id') postId: number, @CurrentUser() user: any) {

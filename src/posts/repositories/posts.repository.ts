@@ -77,7 +77,6 @@ export class PostsRepository {
         },
         comments: {
           where: {
-            deletedAt: null,
             parentCommentId: null,
           },
           orderBy: {
@@ -91,9 +90,6 @@ export class PostsRepository {
               },
             },
             childrenComments: {
-              where: {
-                deletedAt: null,
-              },
               orderBy: {
                 createdAt: 'asc',
               },

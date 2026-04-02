@@ -21,6 +21,25 @@ export class PostsService {
     private notificationsService: NotificationsService,
   ) {}
 
+  private maskDeletedComment<
+    T extends { deletedAt: Date | null; content: string; childrenComments?: any[] },
+  >(comment: T): T {
+    const masked = comment.deletedAt
+      ? { ...comment, content: 'This comment has been deleted.' }
+      : comment;
+    if (masked.childrenComments) {
+      return {
+        ...masked,
+        childrenComments: masked.childrenComments.map((reply: any) =>
+          reply.deletedAt
+            ? { ...reply, content: 'This comment has been deleted.' }
+            : reply,
+        ),
+      };
+    }
+    return masked;
+  }
+
   private maskEmotion<
     T extends { emotion?: any; emotionVisibility?: any; userId?: number },
   >(post: T, viewerId?: number): T {
@@ -106,7 +125,8 @@ export class PostsService {
       isLiked = !!like;
     }
 
-    return this.maskEmotion({ ...post, isLiked }, userId);
+    const maskedComments = post.comments.map((c) => this.maskDeletedComment(c));
+    return this.maskEmotion({ ...post, comments: maskedComments, isLiked }, userId);
   }
 
   // 댓글 작성
@@ -272,6 +292,23 @@ export class PostsService {
 
     await this.postsRepository.createReport(postId, reporterId, reason);
     return { message: 'Post reported successfully' };
+  }
+
+  // 댓글 삭제 (soft delete)
+  async deleteComment(commentId: number, userId: number) {
+    const comment = await this.commentsRepository.findById(commentId);
+
+    if (!comment) {
+      throw new NotFoundException('Comment not found');
+    }
+
+    if (comment.userId !== userId) {
+      throw new ForbiddenException('You can only delete your own comments');
+    }
+
+    await this.commentsRepository.softDelete(commentId);
+
+    return { message: 'Comment deleted successfully' };
   }
 
   // 게시글 삭제 (soft delete)
