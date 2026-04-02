@@ -58,4 +58,11 @@ export class CommentsRepository {
       },
     });
   }
+
+  async softDelete(commentId: number) {
+    return this.prisma.comment.update({
+      where: { id: commentId },
+      data: { deletedAt: new Date() },
+    });
+  }
 }
