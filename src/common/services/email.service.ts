@@ -1,28 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import * as nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 
 @Injectable()
 export class EmailService {
-  private transporter: nodemailer.Transporter;
+  private resend: Resend | null = null;
 
   constructor() {
-    const host = process.env.SMTP_HOST;
-    const port = Number(process.env.SMTP_PORT) || 587;
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
+    const apiKey = process.env.RESEND_API_KEY;
 
-    if (host && user && pass) {
-      this.transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure: port === 465,
-        auth: { user, pass },
-        connectionTimeout: 5000,
-        socketTimeout: 10000,
-      });
+    if (apiKey) {
+      this.resend = new Resend(apiKey);
     } else {
       console.warn(
-        '⚠️ SMTP credentials not found. Email sending will be disabled.',
+        '⚠️ RESEND_API_KEY not found. Email sending will be disabled.',
       );
     }
   }
@@ -30,19 +20,15 @@ export class EmailService {
   async sendVerificationCode(email: string, code: string): Promise<void> {
     const fromEmail = process.env.EMAIL_FROM;
 
-    if (!this.transporter || !fromEmail) {
+    if (!this.resend || !fromEmail) {
       console.log('📧 [DEV MODE] Verification code for', email, ':', code);
-      console.log(
-        '⚠️ Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and EMAIL_FROM in .env to send real emails',
-      );
       return;
     }
 
-    const mailOptions = {
+    const { error } = await this.resend.emails.send({
       from: fromEmail,
       to: email,
       subject: 'JellyDrop - Email Verification Code',
-      text: `Your verification code is: ${code}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <h2 style="color: #333;">Email Verification</h2>
@@ -62,14 +48,13 @@ export class EmailService {
           </p>
         </div>
       `,
-    };
+    });
 
-    try {
-      await this.transporter.sendMail(mailOptions);
-      console.log('✅ Verification email sent to:', email);
-    } catch (error) {
+    if (error) {
       console.error('❌ Failed to send email:', error);
       throw new Error('Failed to send verification email');
     }
+
+    console.log('✅ Verification email sent to:', email);
   }
 }
