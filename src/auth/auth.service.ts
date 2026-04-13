@@ -157,8 +157,8 @@ export class AuthService {
     }
 
     // App Review bypass: 특정 이메일에는 고정 코드 사용 (이메일 전송 안 함)
-    const reviewerEmail = process.env.APP_REVIEW_EMAIL;
-    const reviewerCode = process.env.APP_REVIEW_CODE;
+    const reviewerEmail = process.env.APP_REVIEW_EMAIL?.trim();
+    const reviewerCode = process.env.APP_REVIEW_CODE?.trim();
     if (reviewerEmail && reviewerCode && email === reviewerEmail) {
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1시간
       await this.authRepository.createVerificationCode(email, reviewerCode, expiresAt);
